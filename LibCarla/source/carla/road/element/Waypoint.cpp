@@ -6,13 +6,14 @@
 
 #include "carla/road/element/Waypoint.h"
 #include <boost/container_hash/hash.hpp>
+#include <cmath>
 
 namespace std {
 
   using WaypointHash = hash<carla::road::element::Waypoint>;
 
   WaypointHash::result_type WaypointHash::operator()(const argument_type &waypoint) const {
-    WaypointHash::result_type seed = 0u;
+    WaypointHash::result_type seed = static_cast<WaypointHash::result_type>(0);
     boost::hash_combine(seed, waypoint.road_id);
     boost::hash_combine(seed, waypoint.section_id);
     boost::hash_combine(seed, waypoint.lane_id);

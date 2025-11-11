@@ -50,7 +50,13 @@ namespace carla {
 
     using value_type = unsigned char;
 
-    using size_type = uint32_t;
+  using size_type = uint32_t;
+
+    // Maximum allowed buffer size for compatibility with existing code/tests
+    // (original implementation used a 32-bit size limit).
+    static constexpr size_type max_allowed_size() noexcept {
+      return static_cast<size_type>(std::numeric_limits<uint32_t>::max());
+    }
 
     using iterator = value_type *;
 
@@ -68,19 +74,16 @@ namespace carla {
     Buffer() = default;
 
     /// Create a buffer with @a size bytes allocated.
-    explicit Buffer(size_type size)
-      : _size(size),
-        _capacity(size),
-        _data(std::make_unique<value_type[]>(size)) {}
+    explicit Buffer(size_type size) {
+      if (size > max_allowed_size()) {
+        throw std::invalid_argument("Buffer size too large");
+      }
+      _size = size;
+      _capacity = size;
+      _data = std::make_unique<value_type[]>(size);
+    }
 
-    /// @copydoc Buffer(size_type)
-    explicit Buffer(uint64_t size)
-      : Buffer([size]() {
-          if (size > max_size()) {
-            throw_exception(std::invalid_argument("message size too big"));
-          }
-          return static_cast<size_type>(size);
-        } ()) {}
+    // Note: use `size_type` (std::size_t) for sizes to avoid ambiguous overloads
 
     /// Copy @a source into this buffer. Allocates the necessary memory.
     template <typename T>
@@ -92,14 +95,8 @@ namespace carla {
       copy_from(data, size);
     }
 
-    /// @copydoc Buffer(size_type)
-    explicit Buffer(const value_type *data, uint64_t size)
-      : Buffer(data, [size]() {
-          if (size > max_size()) {
-            throw_exception(std::invalid_argument("message size too big"));
-          }
-          return static_cast<size_type>(size);
-        } ()) {}
+    // constructor taking raw pointer and size
+    // (only one overload taking `size_type` to avoid ambiguous overload resolution)
 
     Buffer(const Buffer &) = delete;
 
@@ -142,12 +139,12 @@ namespace carla {
   public:
 
     /// Access the byte at position @a i.
-    const value_type &operator[](size_t i) const {
+    const value_type &operator[](size_type i) const {
       return _data[i];
     }
 
     /// Access the byte at position @a i.
-    value_type &operator[](size_t i) {
+    value_type &operator[](size_type i) {
       return _data[i];
     }
 
@@ -250,6 +247,9 @@ namespace carla {
     /// current memory is discarded and a new block of size @a size is
     /// allocated.
     void reset(size_type size) {
+      if (size > max_allowed_size()) {
+        throw std::invalid_argument("Buffer size too large");
+      }
       if (_capacity < size) {
         log_debug("allocating buffer of", size, "bytes");
         _data = std::make_unique<value_type[]>(size);
@@ -258,24 +258,21 @@ namespace carla {
       _size = size;
     }
 
-    /// @copydoc reset(size_type)
-    void reset(uint64_t size) {
-      if (size > max_size()) {
-        throw_exception(std::invalid_argument("message size too big"));
-      }
-      reset(static_cast<size_type>(size));
-    }
+    // Note: no separate uint64_t overload for reset to avoid ambiguous calls.
 
     /// Resize the buffer, a new block of size @a size is
     /// allocated if the capacity is not enough and the data is copied.
-    void resize(uint64_t size) {
+    void resize(size_type size) {
+      if (size > max_allowed_size()) {
+        throw std::invalid_argument("Buffer size too large");
+      }
       if(_capacity < size) {
         std::unique_ptr<value_type[]> data = std::move(_data);
-        uint64_t old_size = size;
+        size_type old_size = _size;
         reset(size);
-        copy_from(data.get(), static_cast<size_type>(old_size));
+        copy_from(data.get(), old_size);
       }
-      _size = static_cast<size_type>(size);
+      _size = size;
     }
 
     /// Release the contents of this buffer and set its size and capacity to

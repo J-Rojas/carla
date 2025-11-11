@@ -322,6 +322,23 @@ carla_string_option (
   v${CARLA_LIBPNG_VERSION}
 )
 
+# Allow using system-installed libpng instead of the vendored FetchContent copy.
+# This is handy on macOS/Homebrew where the system libpng avoids platform-specific
+# compatibility issues (eg. <fp.h>) and speeds up the configure step.
+carla_option(
+  CARLA_USE_SYSTEM_LIBPNG
+  "Use system-installed libpng (skip fetching/building the vendored libpng)"
+  OFF
+)
+
+# Allow using system-installed zlib instead of the vendored FetchContent copy.
+# When enabled, CMake will try to find ZLIB with find_package(ZLIB REQUIRED).
+carla_option(
+  CARLA_USE_SYSTEM_ZLIB
+  "Use system-installed zlib (skip fetching/building the vendored zlib)"
+  OFF
+)
+
 # ==== PROJ ====
 
 carla_string_option (

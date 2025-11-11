@@ -107,15 +107,15 @@ namespace adaptor {
       if (o.via.array.size != 2) {
         ::carla::throw_exception(clmdep_msgpack::type_error());
       }
-      const auto index = o.via.array.ptr[0].as<uint64_t>();
+      const auto index = o.via.array.ptr[0].as<std::size_t>();
       copy_to_variant(index, o, v, std::make_index_sequence<sizeof...(Ts)>());
       return o;
     }
 
   private:
 
-    template <uint64_t I>
-    static void copy_to_variant_impl(
+  template <std::size_t I>
+  static void copy_to_variant_impl(
         const clmdep_msgpack::object &o,
         std::variant<Ts...> &v) {
       /// @todo Workaround for finding the type.
@@ -124,9 +124,9 @@ namespace adaptor {
       v = o.via.array.ptr[1].as<T>();
     }
 
-    template <uint64_t... Is>
+    template <std::size_t... Is>
     static void copy_to_variant(
-        const uint64_t index,
+        const std::size_t index,
         const clmdep_msgpack::object &o,
         std::variant<Ts...> &v,
         std::index_sequence<Is...>) {
